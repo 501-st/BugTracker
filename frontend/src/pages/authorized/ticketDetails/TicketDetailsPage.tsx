@@ -1,20 +1,16 @@
 import { IconButton } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { HttpStatusCode, isAxiosError } from 'axios';
+import { HttpStatusCode } from 'axios';
 import {
   ArrowLeft,
-  Check,
+  ArrowRightLeft,
   ClipboardPenLine,
   Download,
   ExternalLink,
-  Eye,
   Paperclip,
   Pencil,
-  Play,
-  RotateCcw,
-  X,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { getStatus } from '../../../api/client';
 import { fixPlanKey } from '../../../api/fixPlan';
@@ -34,6 +30,10 @@ import { useProjectWorkspace } from '../../../components/ProjectLayout/useProjec
 import { formatDate, formatDateTime } from '../../../shared/helpers/dates';
 import { fieldValue, mutationError } from '../../../shared/helpers/forms';
 import {
+  attachmentSaveError,
+  validateAttachment,
+} from '../../../shared/helpers/ticketAttachment';
+import {
   priorityLabels,
   priorityOptions,
   statusLabels,
@@ -44,6 +44,8 @@ import { Input } from '../../../shared/ui/Input';
 import { Loader, QueryError } from '../../../shared/ui/QueryState';
 import { Select } from '../../../shared/ui/Select';
 import { Textarea } from '../../../shared/ui/Textarea';
+import attachmentStyles from '../../../shared/ui/TicketAttachment.module.css';
+import { TicketAttachmentPicker } from '../../../shared/ui/TicketAttachmentPicker';
 import { TicketStatusBadge } from '../../../shared/ui/TicketStatusBadge';
 import { WorkspaceHeading } from '../../../shared/ui/Workspace';
 import { TicketComments } from './components/TicketComments';
@@ -63,47 +65,11 @@ const isWebUrl = (value: string) => {
   }
 };
 
-const statusActions = {
-  [TicketStatus.InProgress]: { label: 'Взять в работу', Icon: Play },
-  [TicketStatus.Fixed]: { label: 'Отметить исправленным', Icon: Check },
-  [TicketStatus.OnReview]: { label: 'Взять на проверку', Icon: Eye },
-  [TicketStatus.NeedsRework]: {
-    label: 'Вернуть на доработку',
-    Icon: RotateCcw,
-  },
-  [TicketStatus.Closed]: { label: 'Закрыть тикет', Icon: Check },
-} as const;
-
-type ActionStatus = keyof typeof statusActions;
-type Editor =
-  | { kind: TicketEditorKind.Details | TicketEditorKind.Planning }
-  | { kind: TicketEditorKind.Status; status: ActionStatus };
-
-const attachmentSizeError = 'Файл не должен быть больше 5 МБ.';
-const attachmentTypeError = 'Выберите непустой файл PNG, SVG, JPG или JPEG.';
-
-const validateAttachment = (file: File | null | undefined) => {
-  if (!file) return undefined;
-  if (file.size > 5 * 1024 * 1024) return attachmentSizeError;
-  if (!file.size || !/\.(png|svg|jpe?g)$/i.test(file.name)) {
-    return attachmentTypeError;
-  }
-};
-
 const ticketSaveError = (error: unknown) => {
   if (getStatus(error) === HttpStatusCode.Conflict) {
     return 'Переход недоступен. Закройте окно и проверьте текущий статус тикета.';
   }
-  if (getStatus(error) === HttpStatusCode.PayloadTooLarge) {
-    return attachmentSizeError;
-  }
-  if (
-    isAxiosError<{ code?: string }>(error) &&
-    error.response?.data.code === 'InvalidAttachment'
-  ) {
-    return 'Содержимое файла не соответствует формату.';
-  }
-  return mutationError(error);
+  return attachmentSaveError(error) ?? mutationError(error);
 };
 
 export const TicketDetailsPage = () => {
@@ -119,23 +85,16 @@ export const TicketDetailsPage = () => {
   const members = useQuery(membersQuery(project.id));
   const software = useQuery(softwareQuery(project.id));
   const client = useQueryClient();
-  const [editor, setEditor] = useState<Editor>();
+  const [editor, setEditor] = useState<TicketEditorKind>();
+  const [status, setStatus] = useState<TicketStatus>();
   const [formError, setFormError] = useState<string>();
   const [attachment, setAttachment] = useState<File | null>();
-  const attachmentInput = useRef<HTMLInputElement>(null);
-  const focusNextAttachmentAction = useRef(false);
-  const focusAttachmentAction = (button: HTMLButtonElement | null) => {
-    if (button && focusNextAttachmentAction.current) {
-      focusNextAttachmentAction.current = false;
-      button.focus();
-    }
-  };
   const attachmentName =
     attachment === undefined ? ticket.data?.attachmentName : attachment?.name;
   const attachmentError = validateAttachment(attachment);
   const save = useMutation({
     mutationFn: async (form: FormData) => {
-      if (editor?.kind === TicketEditorKind.Details)
+      if (editor === TicketEditorKind.Details)
         return editTicket(
           project.id,
           ticketId,
@@ -146,23 +105,23 @@ export const TicketDetailsPage = () => {
           },
           attachment,
         );
-      if (editor?.kind === TicketEditorKind.Planning)
+      if (editor === TicketEditorKind.Planning)
         return manageTicket(project.id, ticketId, {
           assigneeId: fieldValue(form, 'assigneeId') || null,
           priority: (fieldValue(form, 'priority') as TicketPriority) || null,
           deadline: fieldValue(form, 'deadline') || null,
         });
-      if (editor?.kind === TicketEditorKind.Status)
+      if (editor === TicketEditorKind.Status && status)
         return changeTicketStatus(
           project.id,
           ticketId,
-          editor.status === TicketStatus.Fixed
+          status === TicketStatus.Fixed
             ? {
-                status: editor.status,
+                status,
                 mergeRequestUrl: fieldValue(form, 'mergeRequestUrl'),
                 releaseVersion: fieldValue(form, 'releaseVersion'),
               }
-            : { status: editor.status },
+            : { status },
         );
     },
     onSuccess: (updated) => {
@@ -186,24 +145,25 @@ export const TicketDetailsPage = () => {
       }
     },
   });
-  const open = (next: Editor) => {
+  const open = (next: TicketEditorKind) => {
     save.reset();
     setFormError(undefined);
     setAttachment(undefined);
+    setStatus(undefined);
     setEditor(next);
   };
   const close = () => setEditor(undefined);
   const submit = (data: FormData) => {
     if (
-      editor?.kind === TicketEditorKind.Details &&
+      editor === TicketEditorKind.Details &&
       (!fieldValue(data, 'description') || !fieldValue(data, 'steps'))
     ) {
       setFormError('Заполните описание и шаги воспроизведения.');
       return;
     }
     if (
-      editor?.kind === TicketEditorKind.Status &&
-      editor.status === TicketStatus.Fixed &&
+      editor === TicketEditorKind.Status &&
+      status === TicketStatus.Fixed &&
       (!isWebUrl(fieldValue(data, 'mergeRequestUrl')) ||
         !fieldValue(data, 'releaseVersion'))
     ) {
@@ -264,7 +224,7 @@ export const TicketDetailsPage = () => {
   const canDevelop =
     (role === ProjectRole.Developer || role === ProjectRole.TeamLead) &&
     item.assigneeId === user.id;
-  const stepsAllowed: ActionStatus[] = [];
+  const stepsAllowed: TicketStatus[] = [];
   if (
     canDevelop &&
     [
@@ -315,10 +275,6 @@ export const TicketDetailsPage = () => {
         'Не найдено',
     ],
   ];
-  const statusTitle =
-    editor?.kind === TicketEditorKind.Status
-      ? statusActions[editor.status].label
-      : '';
   const canShowFix = Boolean(item.mergeRequestUrl || item.releaseVersion);
   const attachmentUrl = ticketAttachmentUrl(project.id, item.id);
 
@@ -340,7 +296,7 @@ export const TicketDetailsPage = () => {
             <Button
               variant="outlined"
               startIcon={<Pencil size={16} />}
-              onClick={() => open({ kind: TicketEditorKind.Details })}
+              onClick={() => open(TicketEditorKind.Details)}
             >
               Изменить тикет
             </Button>
@@ -349,33 +305,19 @@ export const TicketDetailsPage = () => {
             <Button
               variant="outlined"
               startIcon={<ClipboardPenLine size={16} />}
-              onClick={() => open({ kind: TicketEditorKind.Planning })}
+              onClick={() => open(TicketEditorKind.Planning)}
             >
               Назначение
             </Button>
           )}
-          {stepsAllowed.map((status) => {
-            const { label, Icon } = statusActions[status];
-            return (
-              <Button
-                key={status}
-                variant={
-                  status === TicketStatus.Fixed ||
-                  status === TicketStatus.Closed ||
-                  status === TicketStatus.OnReview
-                    ? 'contained'
-                    : 'outlined'
-                }
-                startIcon={<Icon size={16} />}
-                onClick={() => open({ kind: TicketEditorKind.Status, status })}
-              >
-                {status === TicketStatus.Fixed &&
-                item.status === TicketStatus.Fixed
-                  ? 'Обновить исправление'
-                  : label}
-              </Button>
-            );
-          })}
+          {stepsAllowed.length > 0 && (
+            <Button
+              startIcon={<ArrowRightLeft size={16} />}
+              onClick={() => open(TicketEditorKind.Status)}
+            >
+              Сменить статус
+            </Button>
+          )}
         </div>
       </div>
       <div className={styles.details}>
@@ -393,7 +335,7 @@ export const TicketDetailsPage = () => {
           {item.attachmentName && (
             <div className={styles.section}>
               <div className={styles.subtitle}>Вложение</div>
-              <div className={styles.attachmentRow}>
+              <div className={attachmentStyles.row}>
                 <a
                   className={styles.link}
                   href={attachmentUrl}
@@ -401,7 +343,7 @@ export const TicketDetailsPage = () => {
                   rel="noreferrer"
                 >
                   <Paperclip size={16} aria-hidden="true" />
-                  <span className={styles.attachmentName}>
+                  <span className={attachmentStyles.name}>
                     {item.attachmentName}
                   </span>
                 </a>
@@ -457,25 +399,24 @@ export const TicketDetailsPage = () => {
       {editor && (
         <EditDialog
           title={
-            editor.kind === TicketEditorKind.Details
+            editor === TicketEditorKind.Details
               ? 'Изменить тикет'
-              : editor.kind === TicketEditorKind.Planning
+              : editor === TicketEditorKind.Planning
                 ? 'Назначение тикета'
-                : statusTitle
+                : 'Сменить статус'
           }
-          confirm={
-            editor.kind === TicketEditorKind.Status &&
-            editor.status !== TicketStatus.Fixed
-              ? statusTitle
-              : 'Сохранить'
-          }
+          confirm="Сохранить"
           onClose={close}
           onSubmit={submit}
           busy={save.isPending}
-          disabled={Boolean(attachmentError)}
+          disabled={
+            Boolean(attachmentError) ||
+            (editor === TicketEditorKind.Status &&
+              (!status || !stepsAllowed.includes(status)))
+          }
           error={attachmentError ?? formError ?? ticketSaveError(save.error)}
         >
-          {editor.kind === TicketEditorKind.Details && (
+          {editor === TicketEditorKind.Details && (
             <>
               <Select
                 id="details-software"
@@ -499,67 +440,20 @@ export const TicketDetailsPage = () => {
                 required
                 maxLength={1000}
               />
-              <div className={styles.attachmentEditor}>
-                <div className={styles.attachmentRow}>
-                  <input
-                    ref={attachmentInput}
-                    type="file"
-                    accept=".png,.svg,.jpg,.jpeg"
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) {
-                        save.reset();
-                        focusNextAttachmentAction.current = true;
-                        setAttachment(file);
-                      }
-                      event.target.value = '';
-                    }}
-                  />
-                  {attachmentName ? (
-                    <>
-                      <span className={styles.attachmentName}>
-                        {attachmentName}
-                      </span>
-                      <IconButton
-                        ref={focusAttachmentAction}
-                        aria-label="Удалить вложение"
-                        title="Удалить вложение"
-                        size="small"
-                        disabled={save.isPending}
-                        onClick={() => {
-                          save.reset();
-                          focusNextAttachmentAction.current = true;
-                          setAttachment(item.attachmentName ? null : undefined);
-                        }}
-                      >
-                        <X size={17} />
-                      </IconButton>
-                    </>
-                  ) : (
-                    <Button
-                      ref={focusAttachmentAction}
-                      variant="outlined"
-                      startIcon={<Paperclip size={16} />}
-                      disabled={save.isPending}
-                      onClick={() => attachmentInput.current?.click()}
-                    >
-                      Добавить файл
-                    </Button>
-                  )}
-                  {attachment === null && (
-                    <span className={styles.attachmentName}>
-                      Файл будет удалён
-                    </span>
-                  )}
-                </div>
-                <div className={styles.attachmentHint}>
-                  PNG, SVG, JPG, JPEG · до 5 МБ
-                </div>
-              </div>
+              <TicketAttachmentPicker
+                name={attachmentName}
+                willRemove={attachment === null}
+                disabled={save.isPending}
+                onChange={(file) => {
+                  save.reset();
+                  setAttachment(
+                    file ?? (item.attachmentName ? null : undefined),
+                  );
+                }}
+              />
             </>
           )}
-          {editor.kind === TicketEditorKind.Planning && (
+          {editor === TicketEditorKind.Planning && (
             <>
               <Select
                 id="ticket-assignee"
@@ -590,30 +484,43 @@ export const TicketDetailsPage = () => {
               />
             </>
           )}
-          {editor.kind === TicketEditorKind.Status &&
-            (editor.status === TicketStatus.Fixed ? (
-              <>
-                <Input
-                  name="mergeRequestUrl"
-                  label="Ссылка на merge request"
-                  type="url"
-                  required
-                  defaultValue={item.mergeRequestUrl ?? ''}
-                  maxLength={2048}
-                />
-                <Input
-                  name="releaseVersion"
-                  label="Версия релиза"
-                  required
-                  defaultValue={item.releaseVersion ?? ''}
-                  maxLength={100}
-                />
-              </>
-            ) : (
-              <div>
-                Новый статус: <strong>{statusLabels[editor.status]}</strong>.
-              </div>
-            ))}
+          {editor === TicketEditorKind.Status && (
+            <>
+              <Select
+                id="ticket-status"
+                label="Новый статус"
+                options={stepsAllowed.map((value) => ({
+                  value,
+                  label: statusLabels[value],
+                }))}
+                value={status ?? ''}
+                onChange={(event) => {
+                  setStatus(event.target.value as TicketStatus);
+                  setFormError(undefined);
+                }}
+                required
+              />
+              {status === TicketStatus.Fixed && (
+                <>
+                  <Input
+                    name="mergeRequestUrl"
+                    label="Ссылка на merge request"
+                    type="url"
+                    required
+                    defaultValue={item.mergeRequestUrl ?? ''}
+                    maxLength={2048}
+                  />
+                  <Input
+                    name="releaseVersion"
+                    label="Версия релиза"
+                    required
+                    defaultValue={item.releaseVersion ?? ''}
+                    maxLength={100}
+                  />
+                </>
+              )}
+            </>
+          )}
         </EditDialog>
       )}
     </div>

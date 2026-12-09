@@ -115,7 +115,7 @@ public class TicketService
     }
 
     public async Task<(TicketResponseDto? Ticket, TicketError? Error)> CreateTicketAsync(
-        Guid projectId, string userId, CreateTicketDto dto)
+        Guid projectId, string userId, CreateTicketDto dto, IFormFile? attachment = null)
     {
         var error = await CheckProjectAccessAsync(projectId, userId, false, true);
 
@@ -150,6 +150,16 @@ public class TicketService
             Description = dto.Description.Trim(),
             Steps = dto.Steps.Trim(),
         };
+
+        if (attachment != null)
+        {
+            var attachmentError = await ChangeAttachmentAsync(ticket, attachment, false, isNewTicket: true);
+
+            if (attachmentError != null)
+            {
+                return (null, attachmentError);
+            }
+        }
 
         _dbContext.Tickets.Add(ticket);
         await _dbContext.SaveChangesAsync();
@@ -225,7 +235,8 @@ public class TicketService
         return (TicketMapping.ToResponseDto(ticket), null);
     }
 
-    private async Task<TicketError?> ChangeAttachmentAsync(Ticket ticket, IFormFile? upload, bool removeAttachment)
+    private async Task<TicketError?> ChangeAttachmentAsync(
+        Ticket ticket, IFormFile? upload, bool removeAttachment, bool isNewTicket = false)
     {
         if (upload?.Length > TicketAttachmentFile.MaxBytes)
         {
@@ -256,7 +267,7 @@ public class TicketService
             }
         }
 
-        var current = await _dbContext.TicketAttachments
+        var current = isNewTicket ? null : await _dbContext.TicketAttachments
             .FirstOrDefaultAsync(file => file.TicketId == ticket.Id);
 
         if (content == null)

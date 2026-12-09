@@ -70,30 +70,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.attachmentEditor {
-  display: grid;
-  gap: 6px;
-}
-.attachmentRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.attachmentRow > a {
-  min-width: 0;
-}
-.attachmentRow svg {
-  flex-shrink: 0;
-}
-.attachmentName {
-  composes: body from global;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.attachmentHint {
-  composes: caption from global;
-  color: var(--muted);
-}
 .info {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

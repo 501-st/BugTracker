@@ -95,9 +95,25 @@ export const ticketQuery = (projectId: string, ticketId: string) =>
       ).data,
   });
 
-export const createTicket = async (projectId: string, input: CreateTicketDto) =>
-  (await api.post<TicketResponseDto>(`/projects/${projectId}/tickets`, input))
-    .data;
+const ticketForm = (input: CreateTicketDto) => {
+  const form = new FormData();
+  form.set('softwareId', input.softwareId);
+  form.set('description', input.description);
+  form.set('steps', input.steps);
+  return form;
+};
+
+export const createTicket = async (
+  projectId: string,
+  input: CreateTicketDto,
+  attachment?: File,
+) => {
+  const form = ticketForm(input);
+  if (attachment) form.set('attachment', attachment);
+  return (
+    await api.post<TicketResponseDto>(`/projects/${projectId}/tickets`, form)
+  ).data;
+};
 export const editTicket = async (
   projectId: string,
   ticketId: string,
@@ -109,10 +125,7 @@ export const editTicket = async (
     return (await api.patch<TicketResponseDto>(`${url}/details`, input)).data;
   }
 
-  const form = new FormData();
-  form.set('softwareId', input.softwareId);
-  form.set('description', input.description);
-  form.set('steps', input.steps);
+  const form = ticketForm(input);
   if (attachment) form.set('attachment', attachment);
   else form.set('removeAttachment', 'true');
 

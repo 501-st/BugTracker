@@ -14,9 +14,14 @@ import type { FormEvent } from 'react';
 import { getStatus } from '../../../../../api/client';
 import { createTicket, ticketsQuery } from '../../../../../api/tickets';
 import type { CreateTicketDto } from '../../../../../api/tickets';
+import {
+  attachmentSaveError,
+  validateAttachment,
+} from '../../../../../shared/helpers/ticketAttachment';
 import { Button } from '../../../../../shared/ui/Button';
 import { Select } from '../../../../../shared/ui/Select';
 import { Textarea } from '../../../../../shared/ui/Textarea';
+import { TicketAttachmentPicker } from '../../../../../shared/ui/TicketAttachmentPicker';
 import styles from './CreateTicketDialog.module.css';
 
 interface CreateTicketDialogProps {
@@ -37,11 +42,17 @@ export const CreateTicketDialog = ({
     description: '',
     steps: '',
   });
+  const [attachment, setAttachment] = useState<File>();
+  const attachmentError = validateAttachment(attachment);
   const valid = Boolean(
-    draft.softwareId && draft.description.trim() && draft.steps.trim(),
+    draft.softwareId &&
+    draft.description.trim() &&
+    draft.steps.trim() &&
+    !attachmentError,
   );
   const create = useMutation({
-    mutationFn: (input: CreateTicketDto) => createTicket(projectId, input),
+    mutationFn: (input: CreateTicketDto) =>
+      createTicket(projectId, input, attachment),
     onSuccess: (ticket) => {
       queryClient.setQueryData(ticketKey, (current) => [
         ticket,
@@ -64,11 +75,15 @@ export const CreateTicketDialog = ({
 
   const status = getStatus(create.error);
   const errorMessage =
-    status === 403
-      ? 'У вас нет прав на создание тикета.'
-      : status === 400
-        ? 'Проверьте выбранное ПО и заполненные поля.'
-        : 'Не удалось создать тикет. Попробуйте ещё раз.';
+    attachmentError ??
+    (create.isError
+      ? (attachmentSaveError(create.error) ??
+        (status === 403
+          ? 'У вас нет прав на создание тикета.'
+          : status === 400
+            ? 'Проверьте выбранное ПО и заполненные поля.'
+            : 'Не удалось создать тикет. Попробуйте ещё раз.'))
+      : undefined);
 
   return (
     <Dialog
@@ -133,7 +148,15 @@ export const CreateTicketDialog = ({
                 setDraft({ ...draft, steps: event.target.value })
               }
             />
-            {create.isError && <Alert severity="error">{errorMessage}</Alert>}
+            <TicketAttachmentPicker
+              name={attachment?.name}
+              disabled={create.isPending}
+              onChange={(file) => {
+                create.reset();
+                setAttachment(file ?? undefined);
+              }}
+            />
+            {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
           </div>
         </DialogContent>
         <DialogActions className={styles.actions}>

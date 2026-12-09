@@ -68,8 +68,11 @@ public class TicketsController : ControllerBase
     }
 
     [HttpPost]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(TicketAttachmentFile.MaxBytes + 64 * 1024)]
+    [ProducesResponseType(typeof(TicketResponseDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<TicketResponseDto>> CreateTicketAsync(
-        Guid projectId, CreateTicketDto dto)
+        Guid projectId, [FromForm] CreateTicketDto dto, IFormFile? attachment)
     {
         var userId = _userManager.GetUserId(User);
 
@@ -78,11 +81,11 @@ public class TicketsController : ControllerBase
             return Unauthorized();
         }
 
-        var (result, error) = await _ticketService.CreateTicketAsync(projectId, userId, dto);
+        var (result, error) = await _ticketService.CreateTicketAsync(projectId, userId, dto, attachment);
 
         if (result != null)
         {
-            return Ok(result);
+            return Created($"/api/projects/{projectId}/tickets/{result.Id}", result);
         }
 
         return ToErrorResult(error);

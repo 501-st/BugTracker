@@ -1,0 +1,76 @@
+.page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.search {
+  max-width: 390px;
+}
+.title {
+  composes: h1 from global;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.panelHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 18px;
+}
+.panelTitle {
+  composes: h3 from global;
+}
+.count {
+  composes: caption from global;
+  background: var(--accent-soft);
+  color: #204cc0;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-weight: 750;
+}
+.panel :global(.MuiTableCell-head) {
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+.panel :global(.MuiTableCell-root) {
+  padding: 13px 18px;
+}
+.panel :global(.MuiTableRow-root:last-child .MuiTableCell-body) {
+  border-bottom: 0;
+}
+.projectLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #204cc0;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.projectLink:hover {
+  text-decoration: underline;
+}
+.projectIcon {
+  flex: 0 0 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  border-radius: 6px;
+}
+.date {
+  white-space: nowrap;
+}
+.empty {
+  composes: body from global;
+  color: var(--muted);
+  padding: 38px 18px;
+  text-align: center;
+  border-top: 1px solid var(--line);
+}

@@ -1,0 +1,11 @@
+.page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.search {
+  max-width: 390px;
+}
+.date {
+  white-space: nowrap;
+}

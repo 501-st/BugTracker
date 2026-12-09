@@ -1,0 +1,63 @@
+:root {
+  --font: 'Manrope Variable', 'Segoe UI', sans-serif;
+  --background: #f5f8fc;
+  --surface: #fff;
+  --ink: #162235;
+  --muted: #53657b;
+  --line: #dce5f0;
+  --subtle: #f8fafd;
+  --accent: #2458e6;
+  --accent-soft: #eaf1ff;
+  --danger: #a32034;
+  color: var(--ink);
+  font-family: var(--font);
+  background: var(--background);
+  overflow-y: scroll;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.h1 {
+  font-size: 30px;
+  line-height: 1.22;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.h2 {
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.h3 {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.body {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.caption {
+  font-size: 12px;
+  line-height: 1.5;
+}

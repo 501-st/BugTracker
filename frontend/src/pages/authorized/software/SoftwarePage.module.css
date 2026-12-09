@@ -1,0 +1,22 @@
+.page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.search {
+  max-width: 390px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.item svg {
+  flex: none;
+  color: var(--accent);
+}
+.date {
+  white-space: nowrap;
+}

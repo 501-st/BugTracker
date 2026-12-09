@@ -1,0 +1,69 @@
+.page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.editorToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.editorToolbar > :first-child {
+  flex: 1 1 200px;
+}
+.caption {
+  composes: caption from global;
+  color: var(--muted);
+}
+.ticketCell {
+  min-width: 178px;
+  max-width: 410px;
+  overflow-wrap: anywhere;
+}
+.ticketCell > div {
+  margin-bottom: 6px;
+}
+.ticketMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+  margin-top: 5px;
+}
+.group {
+  background: var(--subtle);
+  font-weight: 800;
+  color: var(--ink);
+}
+.link {
+  color: #204cc0;
+  font-weight: 800;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.reasonCell {
+  min-width: 180px;
+  height: 100px;
+}
+.reasonCell :global(.MuiFormControl-root) {
+  margin-block: 0.875rem;
+}
+.reasonCell textarea {
+  scrollbar-width: none;
+}
+.reasonCell :global(.MuiFormHelperText-root) {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+}
+.reason {
+  min-width: 160px;
+  max-width: 340px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.date {
+  white-space: nowrap;
+}

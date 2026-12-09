@@ -1,0 +1,40 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.header:global(.MuiDialogTitle-root) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+}
+.title {
+  composes: h2 from global;
+  overflow-wrap: anywhere;
+}
+.content:global(.MuiDialogContent-root) {
+  padding: 0 22px 22px;
+}
+.content:has(:global(.MuiTableContainer-root)) {
+  scrollbar-gutter: stable both-edges;
+}
+.fields {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  border: 0;
+  padding: 10px 0 0;
+  margin: 0;
+}
+.footer:global(.MuiDialogActions-root) {
+  padding: 13px 22px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.footer :global(.MuiButton-root) {
+  margin: 0;
+}

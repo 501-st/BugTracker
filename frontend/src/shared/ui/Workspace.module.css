@@ -1,0 +1,81 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+}
+.headingText {
+  min-width: 0;
+}
+.title {
+  composes: h1 from global;
+  overflow-wrap: anywhere;
+}
+.context {
+  composes: caption from global;
+  color: var(--muted);
+  font-weight: 800;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+.panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.panelHeader,
+.panelLabel,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.panelHeader {
+  justify-content: space-between;
+  padding: 15px 18px;
+}
+.panelTitle {
+  composes: h3 from global;
+}
+.count {
+  composes: caption from global;
+  color: #204cc0;
+  background: var(--accent-soft);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-weight: 800;
+}
+.table:global(.MuiTable-root) {
+  table-layout: fixed;
+  min-width: 560px;
+}
+.panel :global(.MuiTableCell-head) {
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+.panel :global(.MuiTableCell-root) {
+  padding: 12px 18px;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.panel .stateCell:global(.MuiTableCell-root) {
+  padding: 0;
+}
+.panel :global(.MuiTableRow-root:last-child .MuiTableCell-body) {
+  border-bottom: 0;
+}
+.actions {
+  flex-wrap: nowrap;
+}
+.empty {
+  composes: body from global;
+  color: var(--muted);
+  padding: 35px 18px;
+  text-align: center;
+}

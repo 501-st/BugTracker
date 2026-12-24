@@ -101,9 +101,10 @@
   content: '';
 }
 .account {
+  flex: 1;
+  justify-content: flex-end;
   min-width: 0;
   gap: 16px;
-  margin-inline-start: auto;
 }
 .profile {
   min-width: 0;
@@ -180,7 +181,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .topbar {
     gap: 8px 16px;
   }
@@ -191,6 +192,13 @@
     width: 100%;
     flex-wrap: wrap;
   }
+  .account,
+  .profile {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 760px) {
   .projectNavigation {
     gap: 8px;
     flex-wrap: wrap;
@@ -199,8 +207,18 @@
   .projectTabs {
     width: 100%;
   }
-  .profile {
-    flex-wrap: wrap;
-    gap: 4px 8px;
+}
+
+@media (max-width: 520px) {
+  .logo span,
+  .signOutLabel {
+    display: none;
+  }
+  .signOut:global(.MuiButton-root) {
+    min-width: 42px;
+    padding-inline: 0;
+  }
+  .signOut :global(.MuiButton-startIcon) {
+    margin: 0;
   }
 }

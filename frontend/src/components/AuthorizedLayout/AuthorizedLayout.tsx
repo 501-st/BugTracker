@@ -141,7 +141,7 @@ export const AuthorizedLayout = () => {
               loading={signOut.isPending}
               onClick={() => signOut.mutate()}
             >
-              Выйти
+              <span className={styles.signOutLabel}>Выйти</span>
             </Button>
           </div>
         </div>

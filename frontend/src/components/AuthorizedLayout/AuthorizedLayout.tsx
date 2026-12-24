@@ -69,6 +69,10 @@ export const AuthorizedLayout = () => {
   const role =
     active && members.data?.find(({ userId }) => userId === user.id)?.role;
   const admin = user.roles.includes(SystemRole.Admin);
+  const visibleProjectLinks =
+    admin && !role
+      ? projectLinks.filter(({ key }) => key !== 'my-tasks')
+      : projectLinks;
   const roleLabel = role
     ? roleLabels[role]
     : admin && !projectId
@@ -170,7 +174,7 @@ export const AuthorizedLayout = () => {
                 />
               </div>
               <nav className={styles.projectTabs} aria-label="Разделы проекта">
-                {projectLinks.map(({ key, label, icon }) => (
+                {visibleProjectLinks.map(({ key, label, icon }) => (
                   <NavLink
                     key={key}
                     to={`/projects/${active.id}/${key}`}
